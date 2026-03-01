@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truss Bridge · Perfectly Balanced UI</title>
+    <!-- Three.js core and orbit controls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        /* ----- modern reset & premium dark theme ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #0a0d14;
+            min-height: 100vh;
+            padding: 18px;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: #151e2a;
+            border-radius: 32px;
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+            border: 1px solid #2e3c4f;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(145deg, #1e2a3a, #0f1a28);
+            padding: 22px 32px;
+            border-bottom: 1px solid #314153;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            background: linear-gradient(130deg, #dbbc7c, #efdbaf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: #9aafca;
+            font-size: 1rem;
+            margin-top: 4px;
+            font-weight: 400;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            min-height: 820px;
+        }
+
+        /* ---------- LEFT PANEL (perfect width, no truncation) ---------- */
+        .input-panel {
+            width: 380px;
+            /* fixed width, comfortable */
+            background: #17212d;
+            padding: 28px 24px;
+            border-right: 1px solid #29384b;
+            color: #d1e0f0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #4f688b #1b2635;
+        }
+
+        .input-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .input-panel::-webkit-scrollbar-track {
+            background: #1b2635;
+        }
+
+        .input-panel::-webkit-scrollbar-thumb {
+            background: #4f688b;
+            border-radius: 10px;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #b8c9e5;
+            margin-bottom: 14px;
+            font-weight: 600;
+            border-bottom: 1px solid #2e4158;
+            padding-bottom: 6px;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #b0c3dd;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #0f1823;
+            border: 1px solid #2d4057;
+            border-radius: 14px;
+            font-size: 1rem;
+            color: #ecf3ff;
+            transition: 0.15s;
+        }
+
+        .input-group input:focus {
+            border-color: #c6a15e;
+            box-shadow: 0 0 0 3px rgba(198, 161, 94, 0.2);
+            outline: none;
+            background: #121e2d;
+        }
+
+        .mode-toggle,
+        .method-selector {
+            display: flex;
+            gap: 8px;
+            background: #0f1a26;
+            padding: 5px;
+            border-radius: 40px;
+            border: 1px solid #2d4057;
+        }
+
+        .mode-btn,
+        .method-btn {
+            flex: 1;
+            padding: 10px 14px;
+            border: none;
+            background: transparent;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #9aafc9;
+            transition: 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .mode-btn.active,
+        .method-btn.active {
+            background: #2d405b;
+            color: #f3dead;
+            box-shadow: inset 0 1px 4px #0b0f16;
+        }
+
+        .matrix-input {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .matrix-input input {
+            text-align: center;
+            background: #0f1823;
+            padding: 12px 6px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 24px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 16px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #c9a257, #b0883e);
+            color: #0d121c;
+            box-shadow: 0 8px 16px -6px #4f3e24;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #ddb468, #c79d54);
+            transform: scale(1.02);
+        }
+
+        .btn-secondary {
+            background: #253141;
+            color: #cddeef;
+            border: 1px solid #3e5470;
+        }
+
+        .btn-success {
+            background: #1e384b;
+            color: #c5daf5;
+            border: 1px solid #3e6a85;
+        }
+
+        .info-box {
+            background: #1f2d3f;
+            border-left: 5px solid #c6a15e;
+            padding: 14px 18px;
+            border-radius: 16px;
+            margin: 20px 0;
+            color: #c6d9f0;
+            font-size: 0.95rem;
+        }
+
+        .equation-display {
+            background: #0c131f;
+            color: #c6d4ec;
+            padding: 16px;
+            border-radius: 18px;
+            font-family: 'JetBrains Mono', monospace;
+            border: 1px solid #3b5270;
+            margin-top: 20px;
+        }
+
+        /* ---------- RIGHT PANEL (visualization) ---------- */
+        .visualization-panel {
+            flex: 1;
+            background: #111c28;
+            padding: 28px 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            position: relative;
+            padding: 0 10px;
+        }
+
+        .step {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #1f2e40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #b2c9e5;
+            border: 2px solid #314b67;
+            z-index: 2;
+        }
+
+        .step.active {
+            background: #a8854a;
+            border-color: #ebc280;
+            color: #0b111b;
+        }
+
+        .step.completed {
+            background: #2a6b47;
+            border-color: #7fc99b;
+            color: white;
+        }
+
+        .step-line {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #2d425b;
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+
+        .bridge-container {
+            background: #0c131f;
+            border-radius: 28px;
+            padding: 20px;
+            position: relative;
+            flex: 1;
+            min-height: 520px;
+            border: 1px solid #2d4057;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7);
+            margin-bottom: 20px;
+        }
+
+        #bridgeCanvas {
+            width: 100%;
+            height: 100%;
+            min-height: 480px;
+            background: transparent;
+            border-radius: 20px;
+            display: block;
+        }
+
+        #labelContainer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: calc(100% - 40px);
+            height: calc(100% - 40px);
+            pointer-events: none;
+            overflow: visible;
+            z-index: 20;
+        }
+
+        .node-label {
+            position: absolute;
+            background: rgba(8, 16, 26, 0.95);
+            color: #e1c894;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.8);
+            border: 1px solid #b4945a;
+            transform: translate(-50%, -100%);
+            opacity: 0;
+            transition: opacity 0.2s;
+            font-family: 'JetBrains Mono', monospace;
+            backdrop-filter: blur(6px);
+            pointer-events: none;
+        }
+
+        .node-label.visible {
+            opacity: 1;
+        }
+
+        .node-label::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid rgba(8, 16, 26, 0.95);
+        }
+
+        .view-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+            justify-content: center;
+            flex-wrap: wrap;
+            z-index: 30;
+            position: relative;
+        }
+
+        .view-btn {
+            padding: 8px 22px;
+            border: 1px solid #58718f;
+            background: rgba(20, 32, 48, 0.9);
+            color: #c6daff;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.95rem;
+            backdrop-filter: blur(4px);
+            transition: 0.15s;
+        }
+
+        .view-btn:hover,
+        .view-btn.active {
+            background: #2f4a6b;
+            color: #f5e2bc;
+            border-color: #c5a868;
+        }
+
+        /* overlays — perfectly aligned, no overlap with controls */
+        .stats-overlay {
+            position: absolute;
+            top: 100px;
+            right: 40px;
+            background: rgba(10, 18, 28, 0.96);
+            color: #efdcb2;
+            padding: 18px 26px;
+            border-radius: 24px;
+            backdrop-filter: blur(8px);
+            border: 1px solid #9e884f;
+            display: none;
+            box-shadow: 0 20px 30px -10px black;
+            z-index: 40;
+            min-width: 240px;
+        }
+
+        .stats-overlay.active {
+            display: block;
+        }
+
+        .stats-overlay div {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            border-bottom: 1px dashed #5f5a44;
+            padding-bottom: 5px;
+        }
+
+        .stats-overlay span {
+            color: #ffe19c;
+            font-weight: 600;
+        }
+
+        .bridge-info {
+            position: absolute;
+            top: 100px;
+            left: 40px;
+            background: rgba(10, 18, 28, 0.96);
+            color: #c2d6f0;
+            padding: 18px 26px;
+            border-radius: 24px;
+            backdrop-filter: blur(8px);
+            border: 1px solid #54718f;
+            display: none;
+            z-index: 40;
+            min-width: 240px;
+        }
+
+        .bridge-info.active {
+            display: block;
+        }
+
+        .bridge-info div {
+            margin: 8px 0;
+            border-bottom: 1px solid #3e526b;
+            padding-bottom: 5px;
+        }
+
+        .deformation-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a2635;
+            color: #eedbaa;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 500;
+            border: 1px solid #b49757;
+            display: none;
+            backdrop-filter: blur(4px);
+            z-index: 45;
+            white-space: nowrap;
+            box-shadow: 0 4px 20px black;
+        }
+
+        .deformation-indicator.active {
+            display: block;
+        }
+
+        .coordinate-system {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 80px;
+            height: 80px;
+            opacity: 0.7;
+            z-index: 35;
+        }
+
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(70, 130, 200, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(70, 130, 200, 0.06) 1px, transparent 1px);
+            background-size: 45px 45px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #25344a;
+            border-top: 4px solid #c9a257;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results-panel {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .result-card {
+            background: #1b2637;
+            border-radius: 20px;
+            padding: 20px;
+            border-left: 4px solid #b89756;
+            border-top: 1px solid #384a62;
+        }
+
+        .result-card h3 {
+            color: #e3d3ae;
+            margin-bottom: 15px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            color: #c7d7ed;
+            padding: 8px 0;
+            border-bottom: 1px solid #2d4055;
+        }
+
+        .result-value {
+            color: #eace92;
+            font-weight: 600;
+        }
+
+        .safety-indicator {
+            padding: 14px;
+            border-radius: 18px;
+            text-align: center;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .safe {
+            background: #1f4233;
+            color: #b8efb8;
+            border: 1px solid #57a46b;
+        }
+
+        .unsafe {
+            background: #4d2634;
+            color: #ffbebe;
+            border: 1px solid #c45a6f;
+        }
+
+        /* ensure left panel text never overflows */
+        .input-group input,
+        .matrix-input input {
+            width: 100%;
+        }
+
+        .info-box,
+        .equation-display {
+            word-break: break-word;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Truss analysis with Doolittle & Cholesky</h1>
+            <p>Warren truss + laterals · 40m span · 8m height</p>
+        </div>
+        <div class="main-content">
+            <!-- LEFT PANEL (perfect width, no clipping) -->
+            <div class="input-panel">
+                <div class="section-title">⚙️ INPUT MODE</div>
+                <div class="mode-toggle">
+                    <button class="mode-btn active" onclick="switchMode('easy')">EASY</button>
+                    <button class="mode-btn" onclick="switchMode('advanced')">ADVANCED</button>
+                </div>
+                <div class="info-box" id="modeInfo">Easy mode: auto‑generate stiffness matrix</div>
+
+                <div id="easyModeInputs">
+                    <div class="input-group">
+                        <label>📏 LENGTH (m)</label>
+                        <input type="number" id="length" value="5" step="0.5">
+                    </div>
+                    <div class="input-group">
+                        <label>📐 AREA (m²)</label>
+                        <input type="number" id="area" value="0.015" step="0.001">
+                    </div>
+                    <div class="input-group">
+                        <label>⚡ YOUNG'S MODULUS (GPa)</label>
+                        <input type="number" id="youngModulus" value="200" step="1">
+                    </div>
+                    <button class="btn btn-success" onclick="generateMatrixFromProperties()">🔨 GENERATE K
+                        MATRIX</button>
+                </div>
+
+                <div id="advancedModeInputs" style="display:none;">
+                    <div class="input-group">
+                        <label>📊 STIFFNESS MATRIX [K] (kN/m)</label>
+                        <div class="matrix-input">
+                            <input type="number" id="k11" value="6000" step="100"><input type="number" id="k12"
+                                value="-3000" step="100"><input type="number" id="k13" value="0.00" step="100">
+                            <input type="number" id="k21" value="-3000" step="100"><input type="number" id="k22"
+                                value="6000" step="100"><input type="number" id="k23" value="-3000" step="100">
+                            <input type="number" id="k31" value="0.00" step="100"><input type="number" id="k32"
+                                value="-3000" step="100"><input type="number" id="k33" value="6000" step="100">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title" style="margin-top: 20px;">🔬 ANALYSIS METHOD</div>
+                <div class="method-selector">
+                    <button class="method-btn active" onclick="selectMethod('doolittle')">DOOLITTLE (LU)</button>
+                    <button class="method-btn" onclick="selectMethod('cholesky')">CHOLESKY (LLᵀ)</button>
+                </div>
+
+                <div class="input-group">
+                    <label>📥 FORCE VECTOR {F} (kN)</label>
+                    <div class="matrix-input" style="grid-template-columns:1fr;">
+                        <input type="number" id="f1" value="0" placeholder="F1">
+                        <input type="number" id="f2" value="-15" placeholder="F2">
+                        <input type="number" id="f3" value="0" placeholder="F3">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>⚠️ SAFETY LIMIT (mm)</label>
+                    <input type="number" id="safetyLimit" value="15" step="0.1">
+                </div>
+
+                <button class="btn btn-primary" onclick="analyze()">🔍 ANALYZE BRIDGE</button>
+                <button class="btn btn-secondary" onclick="reset()">🔄 RESET</button>
+
+                <div class="equation-display" id="equationDisplay" style="display:none;">
+                    <span id="equationText">[K]{u} = {F}</span>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL (visualization) -->
+            <div class="visualization-panel">
+                <div class="step-indicator">
+                    <div class="step-line"></div>
+                    <div class="step active" id="step1">1</div>
+                    <div class="step" id="step2">2</div>
+                    <div class="step" id="step3">3</div>
+                    <div class="step" id="step4">4</div>
+                </div>
+
+                <div class="bridge-container">
+                    <div class="grid-overlay"></div>
+                    <div class="view-controls">
+                        <button class="view-btn active" onclick="setView('isometric')">ISOMETRIC</button>
+                        <button class="view-btn" onclick="setView('front')">FRONT</button>
+                        <button class="view-btn" onclick="setView('side')">SIDE</button>
+                        <button class="view-btn" onclick="setView('top')">TOP</button>
+                        <button class="view-btn" onclick="toggleWireframe()">WIREFRAME</button>
+                        <button class="view-btn" onclick="toggleLabels()">LABELS</button>
+                    </div>
+
+                    <canvas id="bridgeCanvas"></canvas>
+                    <div id="labelContainer"></div>
+
+                    <!-- overlays (positioned so they don't overlap controls) -->
+                    <div class="stats-overlay" id="statsOverlay">
+                        <div>📉 DISPLACEMENT: <span id="overlayDisp">0.00</span> mm</div>
+                        <div>⚠️ STRESS: <span id="overlayStress">NORMAL</span></div>
+                        <div>🏋️ LOAD: <span id="overlayLoad">15</span> kN</div>
+                    </div>
+
+                    <div class="bridge-info" id="bridgeInfo">
+                        <div>🌉 WARREN TRUSS + LATERALS</div>
+                        <div>📏 SPAN: <span id="infoSpan">40</span> m</div>
+                        <div>📐 HEIGHT: <span id="infoHeight">8</span> m</div>
+                    </div>
+
+                    <div class="deformation-indicator" id="deformationIndicator">📐 DEFORMATION ACTIVE</div>
+                    <div class="coordinate-system">
+                        <svg viewBox="0 0 80 80">
+                            <line x1="40" y1="40" x2="70" y2="40" stroke="#c69a5c" stroke-width="2" />
+                            <line x1="40" y1="40" x2="40" y2="10" stroke="#7ba9e6" stroke-width="2" />
+                            <line x1="40" y1="40" x2="20" y2="60" stroke="#b39edb" stroke-width="2" />
+                            <text x="72" y="44" fill="#c69a5c">X</text>
+                            <text x="42" y="8" fill="#7ba9e6">Y</text>
+                            <text x="12" y="72" fill="#b39edb">Z</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>SOLVING STRUCTURE...</p>
+                </div>
+
+                <div class="results-panel" id="results" style="display:none;">
+                    <div class="result-card">
+                        <h3>📊 DISPLACEMENT</h3>
+                        <div class="result-item"><span>NODE 1</span><span class="result-value" id="u1">0 mm</span></div>
+                        <div class="result-item"><span>NODE 2</span><span class="result-value" id="u2">0 mm</span></div>
+                        <div class="result-item"><span>NODE 3</span><span class="result-value" id="u3">0 mm</span></div>
+                        <div class="result-item"><span>MAX</span><span class="result-value" id="maxDisp">0 mm</span>
+                        </div>
+                    </div>
+                    <div class="result-card">
+                        <h3>⚙️ PERFORMANCE</h3>
+                        <div class="result-item"><span>METHOD</span><span class="result-value" id="methodName">-</span>
+                        </div>
+                        <div class="result-item"><span>CPU TIME</span><span class="result-value" id="compTime">-</span>
+                        </div>
+                        <div class="result-item"><span>MATRIX</span><span class="result-value" id="matrixType">-</span>
+                        </div>
+                    </div>
+                    <div class="result-card" style="grid-column:1/-1;">
+                        <h3>✅ SAFETY</h3>
+                        <div id="safetyIndicator" class="safety-indicator safe">✓ STRUCTURE SAFE</div>
+                        <p id="safetyText" style="color:#b8c7dd; text-align:center; margin-top:12px;">Max displacement
+                            within limit.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ----- Three.js setup (identical to working version, with balanced UI) -----
+        let currentMethod = 'doolittle';
+        let currentMode = 'easy';
+        let currentK = null;
+        let scene, camera, renderer, controls;
+        let bridgeGroup, originalPositions;
+        let nodes = [], beams = [], labelElements = [];
+        let currentDisplacements = null;
+        let showLabels = false, isWireframe = false;
+        let animationId;
+
+        function initThreeJS() {
+            const canvas = document.getElementById('bridgeCanvas');
+            const container = canvas.parentElement;
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0c131f);
+            scene.fog = new THREE.FogExp2(0x0c131f, 0.016);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / 480, 0.1, 1000);
+            camera.position.set(32, 22, 38);
+            camera.lookAt(0, 7, 0);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+            renderer.setSize(container.clientWidth, 480);
+            renderer.shadowMap.enabled = true;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.target.set(0, 7, 0);
+
+            // lighting
+            const ambient = new THREE.AmbientLight(0x405070);
+            scene.add(ambient);
+            const key = new THREE.DirectionalLight(0xe8f0ff, 1.4);
+            key.position.set(22, 30, 25);
+            key.castShadow = true;
+            scene.add(key);
+            const fill = new THREE.DirectionalLight(0x6080b0, 0.6);
+            fill.position.set(-18, 12, -22);
+            scene.add(fill);
+            const back = new THREE.PointLight(0xa07040, 0.5);
+            back.position.set(-8, 8, -25);
+            scene.add(back);
+
+            createGrid();
+            createWarrenBridge();  // full complex warren
+            document.getElementById('bridgeInfo').classList.add('active');
+            animate();
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function createGrid() {
+            const grid = new THREE.GridHelper(200, 40, 0x846f40, 0x2b4055);
+            grid.position.y = -3.5;
+            grid.material.opacity = 0.4;
+            grid.material.transparent = true;
+            scene.add(grid);
+        }
+
+        function createWarrenBridge() {
+            bridgeGroup = new THREE.Group();
+            const span = 40, height = 8, width = 5.5, panels = 8, pw = span / panels;
+
+            const chordMat = new THREE.MeshStandardMaterial({ color: 0xbd9a5a, metalness: 0.8, roughness: 0.3, emissive: 0x2a1f0c });
+            const vertMat = new THREE.MeshStandardMaterial({ color: 0x77a5d0, metalness: 0.75, roughness: 0.3, emissive: 0x102538 });
+            const diagMat = new THREE.MeshStandardMaterial({ color: 0xa5c58a, metalness: 0.65, roughness: 0.4, emissive: 0x1d2f15 });
+            const latMat = new THREE.MeshStandardMaterial({ color: 0xbfa5d0, metalness: 0.7, roughness: 0.3, emissive: 0x2a1f38 });
+            const nodeMat = new THREE.MeshStandardMaterial({ color: 0xe6cd97, metalness: 0.7, roughness: 0.25, emissive: 0x5a3f1a });
+            const deckMat = new THREE.MeshStandardMaterial({ color: 0x4f637b, metalness: 0.4, roughness: 0.7 });
+
+            const nodeGeo = new THREE.SphereGeometry(0.44, 24);
+            const beamGeo = new THREE.CylinderGeometry(0.19, 0.19, 1, 12);
+            const thinGeo = new THREE.CylinderGeometry(0.13, 0.13, 1, 10);
+
+            const pos = [];
+            const zs = [-width / 2, width / 2];
+            zs.forEach(z => {
+                for (let i = 0; i <= panels; i++) pos.push(new THREE.Vector3(-span / 2 + i * pw, 0, z));
+                for (let i = 0; i <= panels; i++) pos.push(new THREE.Vector3(-span / 2 + i * pw, height, z));
+            });
+
+            pos.forEach((p, i) => {
+                const n = new THREE.Mesh(nodeGeo, nodeMat.clone());
+                n.position.copy(p); n.castShadow = true; n.receiveShadow = true;
+                bridgeGroup.add(n); nodes.push(n);
+                createNodeLabel(i, p);
+            });
+            originalPositions = pos.map(p => p.clone());
+
+            const addBeam = (a, b, geom, mat) => {
+                const m = mat.clone();
+                const beam = new THREE.Mesh(geom, m);
+                const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+                beam.position.copy(mid);
+                beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(b, a).normalize());
+                beam.scale.set(1, a.distanceTo(b), 1);
+                beam.castShadow = true; beam.receiveShadow = true;
+                bridgeGroup.add(beam); beams.push(beam);
+            };
+
+            const L = 0, T = panels + 1, R = 2 * (panels + 1), RT = 3 * (panels + 1);
+            for (let s = 0; s < 2; s++) {
+                const base = s === 0 ? L : R;
+                const top = s === 0 ? T : RT;
+                for (let i = 0; i < panels; i++) {
+                    addBeam(pos[base + i], pos[base + i + 1], beamGeo, chordMat);
+                    addBeam(pos[top + i], pos[top + i + 1], beamGeo, chordMat);
+                    addBeam(pos[base + i], pos[top + i + 1], thinGeo, diagMat);
+                    addBeam(pos[base + i + 1], pos[top + i], thinGeo, diagMat);
+                }
+                for (let i = 0; i <= panels; i++) addBeam(pos[base + i], pos[top + i], beamGeo, vertMat);
+            }
+            for (let i = 0; i < panels; i += 2) {
+                addBeam(pos[L + i], pos[R + i + 1], thinGeo, latMat);
+                addBeam(pos[T + i], pos[RT + i + 1], thinGeo, latMat);
+            }
+            for (let i = 0; i <= panels; i++) {
+                addBeam(pos[L + i], pos[RT + i], thinGeo, latMat);
+                addBeam(pos[T + i], pos[R + i], thinGeo, latMat);
+            }
+
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(span + 2, 0.6, width - 1), deckMat);
+            deck.position.set(0, -0.2, 0); deck.receiveShadow = true;
+            bridgeGroup.add(deck);
+
+            const pierMat = new THREE.MeshStandardMaterial({ color: 0x4d6582 });
+            const pierGeom = new THREE.BoxGeometry(3.2, 6, width + 1.5);
+            const leftPier = new THREE.Mesh(pierGeom, pierMat);
+            leftPier.position.set(-span / 2, -3, 0); leftPier.castShadow = true;
+            bridgeGroup.add(leftPier);
+            const rightPier = new THREE.Mesh(pierGeom, pierMat);
+            rightPier.position.set(span / 2, -3, 0); rightPier.castShadow = true;
+            bridgeGroup.add(rightPier);
+
+            scene.add(bridgeGroup);
+        }
+
+        function createNodeLabel(index, pos) {
+            const div = document.createElement('div');
+            div.className = 'node-label';
+            div.innerHTML = `N${index + 1}`;
+            div.style.opacity = '0';
+            document.getElementById('labelContainer').appendChild(div);
+            labelElements.push({ element: div, nodeIndex: index });
+        }
+
+        function updateNodeLabels(disp) {
+            const rect = document.getElementById('labelContainer').getBoundingClientRect();
+            if (!showLabels || !disp.length) return labelElements.forEach(l => l.element.style.opacity = '0');
+            labelElements.forEach((le, i) => {
+                if (!nodes[i]) return;
+                const vec = nodes[i].position.clone().project(camera);
+                const x = (vec.x * 0.5 + 0.5) * rect.width;
+                const y = (-vec.y * 0.5 + 0.5) * rect.height;
+                if (vec.z > 1) return;
+                const d = Math.abs(disp[i % 3]) * 1000;
+                le.element.innerHTML = `N${i + 1}<br><span style="color:#eac880;">${d.toFixed(1)}mm</span>`;
+                le.element.style.left = x + 'px';
+                le.element.style.top = y + 'px';
+                le.element.style.opacity = '1';
+            });
+        }
+
+        // ----- view controls, analysis functions (exactly as before, but with updated matrix default) -----
+        function setView(v) {
+            document.querySelectorAll('.view-btn').forEach(b => { if (!b.textContent.includes('WIRE') && !b.textContent.includes('LABEL')) b.classList.remove('active'); });
+            event.target.classList.add('active');
+            if (v === 'isometric') camera.position.set(32, 22, 38);
+            else if (v === 'front') camera.position.set(0, 15, 48);
+            else if (v === 'side') camera.position.set(48, 15, 0);
+            else if (v === 'top') camera.position.set(0, 48, 0);
+            camera.lookAt(0, 7, 0); controls.target.set(0, 7, 0);
+        }
+        function toggleWireframe() { isWireframe = !isWireframe; event.target.classList.toggle('active'); nodes.forEach(n => n.material.wireframe = isWireframe); beams.forEach(b => b.material.wireframe = isWireframe); }
+        function toggleLabels() { showLabels = !showLabels; event.target.classList.toggle('active'); if (!showLabels) labelElements.forEach(l => l.element.style.opacity = '0'); }
+        function switchMode(m) { currentMode = m; document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); document.getElementById('easyModeInputs').style.display = m === 'easy' ? 'grid' : 'none'; document.getElementById('advancedModeInputs').style.display = m === 'easy' ? 'none' : 'block'; }
+        function selectMethod(m) { currentMethod = m; document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); }
+        function generateMatrixFromProperties() {
+            const L = +document.getElementById('length').value, A = +document.getElementById('area').value, E = +document.getElementById('youngModulus').value * 1e9, k = (A * E) / L / 1000;
+            const K = [[k, -k / 2, 0], [-k / 2, k, -k / 2], [0, -k / 2, k]];
+            ['k11', 'k12', 'k13', 'k21', 'k22', 'k23', 'k31', 'k32', 'k33'].forEach((id, i) => {
+                let v; if (i < 3) v = K[0][i]; else if (i < 6) v = K[1][i - 3]; else v = K[2][i - 6];
+                document.getElementById(id).value = v.toFixed(2);
+            });
+            currentK = K;
+            switchMode('advanced');
+        }
+        function getMatrix() {
+            if (currentMode === 'easy' && currentK) return currentK;
+            return [[+document.getElementById('k11').value, +document.getElementById('k12').value, +document.getElementById('k13').value],
+            [+document.getElementById('k21').value, +document.getElementById('k22').value, +document.getElementById('k23').value],
+            [+document.getElementById('k31').value, +document.getElementById('k32').value, +document.getElementById('k33').value]];
+        }
+        function getForce() { return [+document.getElementById('f1').value, +document.getElementById('f2').value, +document.getElementById('f3').value]; }
+        function luDecompose(A) { const n = A.length, L = Array(n).fill().map(() => Array(n).fill(0)), U = Array(n).fill().map(() => Array(n).fill(0)); for (let i = 0; i < n; i++) L[i][i] = 1; for (let i = 0; i < n; i++) { for (let k = i; k < n; k++) { let s = 0; for (let j = 0; j < i; j++) s += L[i][j] * U[j][k]; U[i][k] = A[i][k] - s; } for (let k = i; k < n; k++) { if (i === k) continue; let s = 0; for (let j = 0; j < i; j++) s += L[k][j] * U[j][i]; L[k][i] = (A[k][i] - s) / U[i][i]; } } return { L, U }; }
+        function choleskyDecompose(A) { const n = A.length, L = Array(n).fill().map(() => Array(n).fill(0)); for (let i = 0; i < n; i++) { for (let j = 0; j <= i; j++) { let s = 0; if (j === i) { for (let k = 0; k < j; k++) s += L[j][k] ** 2; L[j][j] = Math.sqrt(Math.max(0, A[j][j] - s)); } else { for (let k = 0; k < j; k++) s += L[i][k] * L[j][k]; L[i][j] = (A[i][j] - s) / L[j][j]; } } } return L; }
+        function forwardSubstitution(L, b) { const y = [...b]; for (let i = 0; i < L.length; i++) { for (let j = 0; j < i; j++) y[i] -= L[i][j] * y[j]; y[i] /= L[i][i]; } return y; }
+        function backwardSubstitution(U, y) { const x = [...y]; for (let i = U.length - 1; i >= 0; i--) { for (let j = i + 1; j < U.length; j++) x[i] -= U[i][j] * x[j]; x[i] /= U[i][i]; } return x; }
+        async function analyze() {
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('deformationIndicator').classList.remove('active');
+            updateStep(1); await sleep(500);
+            const K = getMatrix(), F = getForce(), start = performance.now();
+            let u, Lm, Um;
+            if (currentMethod === 'doolittle') {
+                updateStep(2); await sleep(400);
+                const lu = luDecompose(K); Lm = lu.L; Um = lu.U;
+                updateStep(3); await sleep(400);
+                const y = forwardSubstitution(Lm, F);
+                updateStep(4); await sleep(400);
+                u = backwardSubstitution(Um, y);
+            } else {
+                updateStep(2); await sleep(400);
+                Lm = choleskyDecompose(K);
+                updateStep(3); await sleep(400);
+                const y = forwardSubstitution(Lm, F);
+                updateStep(4); await sleep(400);
+                const LT = Lm[0].map((_, i) => Lm.map(r => r[i]));
+                u = backwardSubstitution(LT, y);
+            }
+            const time = (performance.now() - start).toFixed(2);
+            document.getElementById('loading').classList.remove('active');
+            document.getElementById('results').style.display = 'grid';
+            const uM = u.map(v => (Math.abs(v) * 1000).toFixed(2));
+            document.getElementById('u1').innerText = uM[0] + ' mm';
+            document.getElementById('u2').innerText = uM[1] + ' mm';
+            document.getElementById('u3').innerText = uM[2] + ' mm';
+            const maxDisp = Math.max(...u.map(Math.abs)) * 1000;
+            document.getElementById('maxDisp').innerText = maxDisp.toFixed(2) + ' mm';
+            document.getElementById('methodName').innerText = currentMethod === 'doolittle' ? 'Doolittle LU' : 'Cholesky LLᵀ';
+            document.getElementById('compTime').innerText = time + ' ms';
+            document.getElementById('matrixType').innerText = currentMethod === 'doolittle' ? 'General' : 'Symmetric';
+            const safe = maxDisp < +document.getElementById('safetyLimit').value;
+            document.getElementById('safetyIndicator').className = safe ? 'safety-indicator safe' : 'safety-indicator unsafe';
+            document.getElementById('safetyIndicator').innerText = safe ? '✓ STRUCTURE SAFE' : '✗ UNSAFE';
+            document.getElementById('safetyText').innerText = safe ? `Max ${maxDisp.toFixed(2)} mm < limit` : `Exceeds limit!`;
+            animateBridge(u);
+            document.getElementById('statsOverlay').classList.add('active');
+            document.getElementById('overlayDisp').innerText = maxDisp.toFixed(2);
+            document.getElementById('equationDisplay').style.display = 'block';
+            document.getElementById('equationText').innerText = `[K]{u} = {F}  |  ${currentMethod === 'doolittle' ? 'LU' : 'Cholesky'}`;
+        }
+        function animateBridge(u) {
+            if (!bridgeGroup) return;
+            currentDisplacements = u;
+            const maxD = Math.max(...u.map(Math.abs));
+            const factor = maxD > 0 ? Math.min(2, 10 / maxD) : 1;
+            let progress = 0;
+            document.getElementById('deformationIndicator').classList.add('active');
+            function step() {
+                if (progress < 1) {
+                    progress += 0.012;
+                    nodes.forEach((n, i) => {
+                        if (originalPositions[i]) {
+                            const d = u[i % 3] * factor * progress;
+                            n.position.y = originalPositions[i].y - Math.abs(d);
+                            n.material.color.setHSL(0.1 + Math.abs(d) * 0.5, 0.8, 0.5);
+                        }
+                    });
+                    requestAnimationFrame(step);
+                } else {
+                    nodes.forEach((n, i) => {
+                        if (originalPositions[i]) n.position.y = originalPositions[i].y - Math.abs(u[i % 3]) * factor;
+                    });
+                }
+            }
+            step();
+        }
+        function updateStep(s) { for (let i = 1; i <= 4; i++) { const el = document.getElementById(`step${i}`); if (i < s) { el.classList.add('completed'); el.classList.remove('active'); el.innerHTML = '✓'; } else if (i === s) { el.classList.add('active'); el.classList.remove('completed'); el.innerHTML = i; } } }
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+        function reset() {
+            document.getElementById('f1').value = 0; document.getElementById('f2').value = -15; document.getElementById('f3').value = 0;
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('statsOverlay').classList.remove('active');
+            document.getElementById('deformationIndicator').classList.remove('active');
+            if (originalPositions) nodes.forEach((n, i) => { if (originalPositions[i]) n.position.copy(originalPositions[i]); n.material.color.setHex(0xe6cd97); });
+            labelElements.forEach(l => l.element.style.opacity = '0');
+            showLabels = false; isDeformed = false;
+        }
+        function onWindowResize() {
+            const canvas = document.getElementById('bridgeCanvas');
+            const container = canvas.parentElement;
+            camera.aspect = container.clientWidth / 480;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, 480);
+        }
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            if (showLabels && currentDisplacements) updateNodeLabels(currentDisplacements);
+            renderer.render(scene, camera);
+        }
+        window.onload = initThreeJS;
+    </script>
+</body>
+
+</html>
